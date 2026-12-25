@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared functions for Rocky Linux Kubernetes nodes. Sourced by the rocky-*.sh entry points.
+# Shared functions for Rocky Linux nodes, sourced by rocky-*.sh.
 set -xeuo pipefail
 
 KUBERNETES_MINOR_VERSION="${KUBERNETES_MINOR_VERSION:-v1.31}"
@@ -12,7 +12,7 @@ require_root() {
 }
 
 set_node_hostname() {
-  # Renaming a joined node breaks it, so once kubelet.conf exists (every joined node, control planes included) keep the current hostname
+  # Don't rename a joined node
   if [[ -f /etc/kubernetes/kubelet.conf ]]; then
     echo "[INFO] This node already joined a cluster, keeping hostname $(uname -n)."
     return 0
@@ -45,7 +45,6 @@ enable_iscsid() {
 }
 
 disable_swap() {
-  # Kubernetes requires swap to be off
   swapoff -a
   sed -i '/swap/d' /etc/fstab
 }
@@ -96,7 +95,6 @@ EOF
   systemctl enable --now kubelet
 }
 
-# Usage: prepare_node <hostname>
 prepare_node() {
   local hostname
   hostname="${1:?prepare_node needs a hostname}"
@@ -123,7 +121,6 @@ configure_kubectl_access() {
   install -m 600 /etc/kubernetes/admin.conf /root/.kube/config
 }
 
-# Usage: wait_for_node_ready <hostname>
 wait_for_node_ready() {
   kubectl --kubeconfig /etc/kubernetes/admin.conf wait --for=condition=Ready "node/$1" --timeout=300s
   kubectl --kubeconfig /etc/kubernetes/admin.conf get nodes

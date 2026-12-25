@@ -1,22 +1,16 @@
 #!/usr/bin/env bash
 set -xeuo pipefail
 
-# Adds this machine as an additional control plane node to an EXISTING cluster.
+# Adds this machine as a control plane to an EXISTING cluster.
 
-# Join credentials are secrets: xtrace stays off until the checks pass
+# xtrace off for secrets
 set +x
-# ━━━━━━━━━━━━━━ CHANGE ME ━━━━━━━━━━━━━━
-# Fill these in here, or pass them as environment variables. The script exits if any is empty.
-KUBERNETES_CONTROL_PLANE_HOSTNAME="${KUBERNETES_CONTROL_PLANE_HOSTNAME:-}" # Change Me: this machine's new, unique hostname, ex) "kubernetes-control-plane-2"
-KUBERNETES_CONTROL_PLANE_ENDPOINT="${KUBERNETES_CONTROL_PLANE_ENDPOINT:-}" # Change Me: host:port of the existing cluster's endpoint, ex) "kubernetes-control-plane-1.lan:6443"
-# Generate the next four on an existing control plane, as root:
-#   kubeadm token create --print-join-command --certificate-key "$(kubeadm init phase upload-certs --upload-certs | tail -n 1)"
-# From the printed `kubeadm join <endpoint>` line: --token is KUBERNETES_TOKEN, --discovery-token-ca-cert-hash is KUBERNETES_CERT_HASH,
-# and --certificate-key is KUBERNETES_CERTIFICATE_KEY. The endpoint in that line is KUBERNETES_CONTROL_PLANE_ENDPOINT.
-KUBERNETES_TOKEN="${KUBERNETES_TOKEN:-}" # Change Me: join token (--token), ex) "abcdef.0123456789abcdef"
-KUBERNETES_CERT_HASH="${KUBERNETES_CERT_HASH:-}" # Change Me: CA cert hash (--discovery-token-ca-cert-hash), ex) "sha256:<64 hex chars>". The sha256: prefix is optional.
-KUBERNETES_CERTIFICATE_KEY="${KUBERNETES_CERTIFICATE_KEY:-}" # Change Me: certificate key (--certificate-key), ex) "<64 hex chars>"
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Change Me
+KUBERNETES_CONTROL_PLANE_HOSTNAME="${KUBERNETES_CONTROL_PLANE_HOSTNAME:-}" # ex) "kubernetes-control-plane-2"
+KUBERNETES_CONTROL_PLANE_ENDPOINT="${KUBERNETES_CONTROL_PLANE_ENDPOINT:-}" # ex) "kubernetes-control-plane-1.lan:6443"
+KUBERNETES_TOKEN="${KUBERNETES_TOKEN:-}" # ex) "abcdef.0123456789abcdef"
+KUBERNETES_CERT_HASH="${KUBERNETES_CERT_HASH:-}" # ex) "sha256:<64 hex chars>"
+KUBERNETES_CERTIFICATE_KEY="${KUBERNETES_CERTIFICATE_KEY:-}" # ex) "<64 hex chars>"
 : "${KUBERNETES_CONTROL_PLANE_HOSTNAME:?Change Me: set this at the top of the script}"
 : "${KUBERNETES_CONTROL_PLANE_ENDPOINT:?Change Me: set this at the top of the script}"
 : "${KUBERNETES_TOKEN:?Change Me: set this at the top of the script}"
@@ -27,14 +21,11 @@ set -x
 # shellcheck source-path=SCRIPTDIR source=lib/rocky-node.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/rocky-node.sh"
 
-# ━━━━━━━━━━━━━━ OPTIONAL ━━━━━━━━━━━━━━
-KUBERNETES_MINOR_VERSION="${KUBERNETES_MINOR_VERSION:-v1.31}" # Kubernetes minor version to install
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Optional
+KUBERNETES_MINOR_VERSION="${KUBERNETES_MINOR_VERSION:-v1.31}"
 
-# ━━━━━━━━━━━━━━ CONSTANTS ━━━━━━━━━━━━━━
 KUBEADM_MARKER="/etc/kubernetes/admin.conf"
 ETCD_MANIFEST="/etc/kubernetes/manifests/etcd.yaml"
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 require_root
 
@@ -46,7 +37,7 @@ fi
 
 already_joined=false
 if [[ -f "$KUBEADM_MARKER" ]]; then
-  # kubeadm writes admin.conf early, so a join that failed partway leaves it behind without an etcd member
+  # Partial join leaves admin.conf
   if [[ ! -f "$ETCD_MANIFEST" ]]; then
     echo "[ERROR] Found $KUBEADM_MARKER but no $ETCD_MANIFEST: an earlier join did not finish. Run 'kubeadm reset -f', then re-run this script with new credentials." >&2
     exit 1
