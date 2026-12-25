@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
 set -xeuo pipefail
 
-# Creates a NEW cluster on this machine (kubeadm init). To add a control plane to an existing cluster, use rocky-join-control-plane.sh.
+# Creates a NEW cluster on this machine (kubeadm init).
 
-# ━━━━━━━━━━━━━━ CHANGE ME ━━━━━━━━━━━━━━
-# Fill these in here, or pass them as environment variables. The script exits if any is empty.
-KUBERNETES_CONTROL_PLANE_HOSTNAME="${KUBERNETES_CONTROL_PLANE_HOSTNAME:-}" # Change Me: hostname for this machine, ex) "kubernetes-control-plane-1"
-KUBERNETES_CONTROL_PLANE_DNS_NAME="${KUBERNETES_CONTROL_PLANE_DNS_NAME:-}" # Change Me: DNS name of this machine, added to the API server certificate, ex) "kubernetes-control-plane-1.lan"
-KUBERNETES_CONTROL_PLANE_IP_ADDRESS="${KUBERNETES_CONTROL_PLANE_IP_ADDRESS:-}" # Change Me: IP of this machine, added to the API server certificate, ex) "10.0.5.99"
-KUBERNETES_CONTROL_PLANE_ENDPOINT="${KUBERNETES_CONTROL_PLANE_ENDPOINT:-}" # Change Me: host:port other nodes join through, ex) "kubernetes-control-plane-1.lan:6443". Hard to change later, so prefer a VIP or load balancer name. The host must resolve before running.
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Change Me
+KUBERNETES_CONTROL_PLANE_HOSTNAME="${KUBERNETES_CONTROL_PLANE_HOSTNAME:-}" # ex) "kubernetes-control-plane-1"
+KUBERNETES_CONTROL_PLANE_DNS_NAME="${KUBERNETES_CONTROL_PLANE_DNS_NAME:-}" # ex) "kubernetes-control-plane-1.lan"
+KUBERNETES_CONTROL_PLANE_IP_ADDRESS="${KUBERNETES_CONTROL_PLANE_IP_ADDRESS:-}" # ex) "10.0.5.99"
+KUBERNETES_CONTROL_PLANE_ENDPOINT="${KUBERNETES_CONTROL_PLANE_ENDPOINT:-}" # ex) "kubernetes-control-plane-1.lan:6443"
 : "${KUBERNETES_CONTROL_PLANE_HOSTNAME:?Change Me: set this at the top of the script}"
 : "${KUBERNETES_CONTROL_PLANE_DNS_NAME:?Change Me: set this at the top of the script}"
 : "${KUBERNETES_CONTROL_PLANE_IP_ADDRESS:?Change Me: set this at the top of the script}"
@@ -18,19 +16,15 @@ KUBERNETES_CONTROL_PLANE_ENDPOINT="${KUBERNETES_CONTROL_PLANE_ENDPOINT:-}" # Cha
 # shellcheck source-path=SCRIPTDIR source=lib/rocky-node.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/rocky-node.sh"
 
-# ━━━━━━━━━━━━━━ OPTIONAL ━━━━━━━━━━━━━━
-KUBERNETES_MINOR_VERSION="${KUBERNETES_MINOR_VERSION:-v1.31}" # Kubernetes minor version to install
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# Optional
+KUBERNETES_MINOR_VERSION="${KUBERNETES_MINOR_VERSION:-v1.31}"
 
-# ━━━━━━━━━━━━━━ CONSTANTS ━━━━━━━━━━━━━━
-# Must match the default Network in flannel's manifest
+# Must match flannel
 POD_CIDR="10.244.0.0/16"
 KUBEADM_MARKER="/etc/kubernetes/admin.conf"
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 require_root
 
-# kubeadm init fails partway if the endpoint does not resolve, so check before changing anything
 endpoint_host="${KUBERNETES_CONTROL_PLANE_ENDPOINT%:*}"
 if ! getent ahosts "$endpoint_host" >/dev/null; then
   echo "[ERROR] Endpoint host ${endpoint_host} does not resolve. Fix DNS or /etc/hosts first." >&2
