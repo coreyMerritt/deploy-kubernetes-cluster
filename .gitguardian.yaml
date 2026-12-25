@@ -1,0 +1,4 @@
+version: 2
+secret:
+  # Test/fake passwords get ignored here
+  ignored_paths: []
