@@ -14,34 +14,52 @@ The Rocky scripts source `scripts/lib/rocky-node.sh`, so run them from a full ch
 
 ## Environment variables
 
+Every variable in the **Change Me** block at the top of each script is required and has no default. A script exits before doing anything if one is empty. Fill them in at the top of the script, or pass them as environment variables (environment variables take the same names).
+
 | Variable | Used by | Default |
 | --- | --- | --- |
-| `KUBERNETES_MINOR_VERSION` | Rocky scripts | `v1.31` |
-| `KUBERNETES_CONTROL_PLANE_HOSTNAME` | create, join-control-plane | create: `kubernetes-control-plane-1`; join-control-plane: required |
-| `KUBERNETES_CONTROL_PLANE_DNS_NAME` | create | `kubernetes-control-plane-1.lan` |
-| `KUBERNETES_CONTROL_PLANE_IP_ADDRESS` | create | `10.0.5.99` |
-| `KUBERNETES_CONTROL_PLANE_ENDPOINT` | create, join-control-plane, join-worker | `kubernetes-control-plane-1.lan:6443` |
-| `KUBERNETES_TOKEN` | join-control-plane, join-worker | required unless already joined |
-| `KUBERNETES_CERT_HASH` | join-control-plane, join-worker | required unless already joined; the `sha256:` prefix is optional |
-| `KUBERNETES_CERTIFICATE_KEY` | join-control-plane | required unless already joined |
-| `KUBERNETES_WORKER_HOSTNAME` | join-worker | `kubernetes-gpu-worker-1` |
-| `KUBERNETES_CONTROL_PLANE_USER` | ubuntu-client | `root` |
-| `KUBERNETES_CONTROL_PLANE_HOST` | ubuntu-client | `kubernetes-control-plane-1.lan` |
-| `KUBERNETES_KUBECTL_VERSION` | ubuntu-client | `v1.31.14` |
+| `KUBERNETES_CONTROL_PLANE_HOSTNAME` | create, join-control-plane | required (Change Me) |
+| `KUBERNETES_CONTROL_PLANE_DNS_NAME` | create | required (Change Me) |
+| `KUBERNETES_CONTROL_PLANE_IP_ADDRESS` | create | required (Change Me) |
+| `KUBERNETES_CONTROL_PLANE_ENDPOINT` | create, join-control-plane, join-worker | required (Change Me); host:port, hard to change later, so prefer a VIP or load balancer name |
+| `KUBERNETES_TOKEN` | join-control-plane, join-worker | required (Change Me) |
+| `KUBERNETES_CERT_HASH` | join-control-plane, join-worker | required (Change Me); the `sha256:` prefix is optional |
+| `KUBERNETES_CERTIFICATE_KEY` | join-control-plane | required (Change Me) |
+| `KUBERNETES_WORKER_HOSTNAME` | join-worker | required (Change Me) |
+| `KUBERNETES_CONTROL_PLANE_HOST` | ubuntu-client | required (Change Me) |
+| `KUBERNETES_MINOR_VERSION` | Rocky scripts | `v1.31` (Optional) |
+| `KUBERNETES_CONTROL_PLANE_USER` | ubuntu-client | `root` (Optional) |
+| `KUBERNETES_KUBECTL_VERSION` | ubuntu-client | `v1.31.14` (Optional) |
+
+**Do not commit a filled-in script or any command line containing credentials.** Token, certificate hash, and certificate key values are secrets. Keep them out of the repository, or revert the Change Me block before committing.
 
 ## Usage
 
-Create a new cluster on the first control plane. The endpoint host must already resolve (DNS or `/etc/hosts`):
+Each script has a **Change Me** block at the top. Either fill it in and run the script, or pass the same names as environment variables. If any required value is empty, the script exits before changing anything.
+
+Create a new cluster on the first control plane. The endpoint host must already resolve (DNS or `/etc/hosts`). Edit the Change Me block in `scripts/rocky-create-new-cluster.sh`, then run it:
 
 ```bash
 sudo ./scripts/rocky-create-new-cluster.sh
 ```
 
-Add another control plane to an existing cluster:
+Or pass the values directly:
+
+```bash
+sudo env \
+  KUBERNETES_CONTROL_PLANE_HOSTNAME="kubernetes-control-plane-1" \
+  KUBERNETES_CONTROL_PLANE_DNS_NAME="kubernetes-control-plane-1.lan" \
+  KUBERNETES_CONTROL_PLANE_IP_ADDRESS="10.0.5.99" \
+  KUBERNETES_CONTROL_PLANE_ENDPOINT="kubernetes-control-plane-1.lan:6443" \
+  ./scripts/rocky-create-new-cluster.sh
+```
+
+Add another control plane to an existing cluster. Fill in the Change Me block of `scripts/rocky-join-control-plane.sh` (or pass the variables) with the values from the join command you generate below:
 
 ```bash
 sudo env \
   KUBERNETES_CONTROL_PLANE_HOSTNAME="kubernetes-control-plane-2" \
+  KUBERNETES_CONTROL_PLANE_ENDPOINT="kubernetes-control-plane-1.lan:6443" \
   KUBERNETES_TOKEN="<token>" \
   KUBERNETES_CERT_HASH="<hash>" \
   KUBERNETES_CERTIFICATE_KEY="<certificate-key>" \
@@ -53,16 +71,19 @@ Add a worker to an existing cluster:
 ```bash
 sudo env \
   KUBERNETES_WORKER_HOSTNAME="kubernetes-gpu-worker-1" \
+  KUBERNETES_CONTROL_PLANE_ENDPOINT="kubernetes-control-plane-1.lan:6443" \
   KUBERNETES_TOKEN="<token>" \
   KUBERNETES_CERT_HASH="<hash>" \
   ./scripts/rocky-join-worker.sh
 ```
 
-Set up kubectl on an Ubuntu client:
+Set up kubectl on an Ubuntu client. Fill in `KUBERNETES_CONTROL_PLANE_HOST` in `scripts/ubuntu-client.sh`, then run it:
 
 ```bash
 ./scripts/ubuntu-client.sh
 ```
+
+Re-running a join script on a node that already joined still requires every Change Me value.
 
 ## Generating join credentials
 

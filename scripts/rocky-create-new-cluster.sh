@@ -2,16 +2,31 @@
 set -xeuo pipefail
 
 # Creates a NEW cluster on this machine (kubeadm init). To add a control plane to an existing cluster, use rocky-join-control-plane.sh.
+
+# ━━━━━━━━━━━━━━ CHANGE ME ━━━━━━━━━━━━━━
+# Fill these in here, or pass them as environment variables. The script exits if any is empty.
+KUBERNETES_CONTROL_PLANE_HOSTNAME="${KUBERNETES_CONTROL_PLANE_HOSTNAME:-}" # Change Me: hostname for this machine, ex) "kubernetes-control-plane-1"
+KUBERNETES_CONTROL_PLANE_DNS_NAME="${KUBERNETES_CONTROL_PLANE_DNS_NAME:-}" # Change Me: DNS name of this machine, added to the API server certificate, ex) "kubernetes-control-plane-1.lan"
+KUBERNETES_CONTROL_PLANE_IP_ADDRESS="${KUBERNETES_CONTROL_PLANE_IP_ADDRESS:-}" # Change Me: IP of this machine, added to the API server certificate, ex) "10.0.5.99"
+KUBERNETES_CONTROL_PLANE_ENDPOINT="${KUBERNETES_CONTROL_PLANE_ENDPOINT:-}" # Change Me: host:port other nodes join through, ex) "kubernetes-control-plane-1.lan:6443". Hard to change later, so prefer a VIP or load balancer name. The host must resolve before running.
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+: "${KUBERNETES_CONTROL_PLANE_HOSTNAME:?Change Me: set this at the top of the script}"
+: "${KUBERNETES_CONTROL_PLANE_DNS_NAME:?Change Me: set this at the top of the script}"
+: "${KUBERNETES_CONTROL_PLANE_IP_ADDRESS:?Change Me: set this at the top of the script}"
+: "${KUBERNETES_CONTROL_PLANE_ENDPOINT:?Change Me: set this at the top of the script}"
+
 # shellcheck source-path=SCRIPTDIR source=lib/rocky-node.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/rocky-node.sh"
 
-KUBERNETES_CONTROL_PLANE_DNS_NAME="${KUBERNETES_CONTROL_PLANE_DNS_NAME:-kubernetes-control-plane-1.lan}"
-KUBERNETES_CONTROL_PLANE_HOSTNAME="${KUBERNETES_CONTROL_PLANE_HOSTNAME:-kubernetes-control-plane-1}"
-KUBERNETES_CONTROL_PLANE_IP_ADDRESS="${KUBERNETES_CONTROL_PLANE_IP_ADDRESS:-10.0.5.99}"
-KUBERNETES_CONTROL_PLANE_ENDPOINT="${KUBERNETES_CONTROL_PLANE_ENDPOINT:-${KUBERNETES_CONTROL_PLANE_DNS_NAME}:6443}"
+# ━━━━━━━━━━━━━━ OPTIONAL ━━━━━━━━━━━━━━
+KUBERNETES_MINOR_VERSION="${KUBERNETES_MINOR_VERSION:-v1.31}" # Kubernetes minor version to install
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# ━━━━━━━━━━━━━━ CONSTANTS ━━━━━━━━━━━━━━
 # Must match the default Network in flannel's manifest
 POD_CIDR="10.244.0.0/16"
 KUBEADM_MARKER="/etc/kubernetes/admin.conf"
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 require_root
 

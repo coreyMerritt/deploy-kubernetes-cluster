@@ -1,11 +1,23 @@
 #!/usr/bin/env bash
 set -xeuo pipefail
 
-KUBERNETES_CONTROL_PLANE_USER="${KUBERNETES_CONTROL_PLANE_USER:-root}"
-KUBERNETES_CONTROL_PLANE_HOST="${KUBERNETES_CONTROL_PLANE_HOST:-kubernetes-control-plane-1.lan}"
-KUBERNETES_KUBECTL_VERSION="${KUBERNETES_KUBECTL_VERSION:-v1.31.14}"
+# Installs kubectl and helm on this Ubuntu workstation, and fetches the admin kubeconfig from a control plane.
+
+# ━━━━━━━━━━━━━━ CHANGE ME ━━━━━━━━━━━━━━
+# Fill these in here, or pass them as environment variables. The script exits if any is empty.
+KUBERNETES_CONTROL_PLANE_HOST="${KUBERNETES_CONTROL_PLANE_HOST:-}" # Change Me: control plane hostname to fetch the kubeconfig from, ex) "kubernetes-control-plane-1.lan"
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+: "${KUBERNETES_CONTROL_PLANE_HOST:?Change Me: set this at the top of the script}"
+
+# ━━━━━━━━━━━━━━ OPTIONAL ━━━━━━━━━━━━━━
+KUBERNETES_CONTROL_PLANE_USER="${KUBERNETES_CONTROL_PLANE_USER:-root}" # SSH user on the control plane
+KUBERNETES_KUBECTL_VERSION="${KUBERNETES_KUBECTL_VERSION:-v1.31.14}" # kubectl version to install if kubectl is missing
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# ━━━━━━━━━━━━━━ CONSTANTS ━━━━━━━━━━━━━━
 KUBE_DIR="${HOME}/.kube"
 KUBE_CONFIG="${KUBE_DIR}/config"
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
