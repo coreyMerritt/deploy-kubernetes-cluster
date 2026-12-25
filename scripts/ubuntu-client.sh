@@ -21,7 +21,7 @@ else
 fi
 
 # Fail early if the control plane hostname does not resolve (add it to DNS or /etc/hosts)
-if ! getent hosts "${KUBERNETES_CONTROL_PLANE_HOST}" >/dev/null 2>&1; then
+if ! getent ahosts "${KUBERNETES_CONTROL_PLANE_HOST}" >/dev/null 2>&1; then
   echo "[ERROR] ${KUBERNETES_CONTROL_PLANE_HOST} not resolvable, exiting..." >&2
   exit 1
 fi

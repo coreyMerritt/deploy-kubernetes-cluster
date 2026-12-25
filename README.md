@@ -21,9 +21,9 @@ The Rocky scripts source `scripts/lib/rocky-node.sh`, so run them from a full ch
 | `KUBERNETES_CONTROL_PLANE_DNS_NAME` | create | `kubernetes-control-plane-1.lan` |
 | `KUBERNETES_CONTROL_PLANE_IP_ADDRESS` | create | `10.0.5.99` |
 | `KUBERNETES_CONTROL_PLANE_ENDPOINT` | create, join-control-plane, join-worker | `kubernetes-control-plane-1.lan:6443` |
-| `KUBERNETES_TOKEN` | join-control-plane, join-worker | required |
-| `KUBERNETES_CERT_HASH` | join-control-plane, join-worker | required, without the `sha256:` prefix |
-| `KUBERNETES_CERTIFICATE_KEY` | join-control-plane | required |
+| `KUBERNETES_TOKEN` | join-control-plane, join-worker | required unless already joined |
+| `KUBERNETES_CERT_HASH` | join-control-plane, join-worker | required unless already joined; the `sha256:` prefix is optional |
+| `KUBERNETES_CERTIFICATE_KEY` | join-control-plane | required unless already joined |
 | `KUBERNETES_WORKER_HOSTNAME` | join-worker | `kubernetes-gpu-worker-1` |
 | `KUBERNETES_CONTROL_PLANE_USER` | ubuntu-client | `root` |
 | `KUBERNETES_CONTROL_PLANE_HOST` | ubuntu-client | `kubernetes-control-plane-1.lan` |
@@ -31,7 +31,7 @@ The Rocky scripts source `scripts/lib/rocky-node.sh`, so run them from a full ch
 
 ## Usage
 
-Create a new cluster on the first control plane:
+Create a new cluster on the first control plane. The endpoint host must already resolve (DNS or `/etc/hosts`):
 
 ```bash
 sudo ./scripts/rocky-create-new-cluster.sh
@@ -108,5 +108,6 @@ The endpoint host must be in the API server certificate's SANs. The default DNS 
 
 ## Notes
 
+- If a control plane join fails partway, run `kubeadm reset -f` on that machine before retrying. A dead etcd member may also need removing from the cluster.
 - etcd needs 3 control planes to survive losing one.
 - An endpoint that points at a single node is still a single point of failure. Prefer a load balancer or VIP DNS name, chosen before cluster creation.

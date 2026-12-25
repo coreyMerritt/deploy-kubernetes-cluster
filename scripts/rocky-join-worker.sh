@@ -24,19 +24,28 @@ EOF
 
 require_root
 
-set +x
-missing=()
-[[ -n "${KUBERNETES_TOKEN:-}" ]] || missing+=(KUBERNETES_TOKEN)
-[[ -n "${KUBERNETES_CERT_HASH:-}" ]] || missing+=(KUBERNETES_CERT_HASH)
-set -x
-if (( ${#missing[@]} > 0 )); then
-  echo "[ERROR] Missing required variable(s): ${missing[*]}" >&2
-  usage
-  exit 1
+already_joined=false
+if [[ -f "$KUBELET_MARKER" ]]; then
+  already_joined=true
+  echo "[INFO] Found $KUBELET_MARKER, this node has already joined a cluster. Skipping kubeadm join."
+  # Renaming a joined node breaks it, so keep the current hostname
+  KUBERNETES_WORKER_HOSTNAME="$(uname -n)"
+else
+  # Join credentials are secrets: keep them out of xtrace
+  set +x
+  missing=()
+  [[ -n "${KUBERNETES_TOKEN:-}" ]] || missing+=(KUBERNETES_TOKEN)
+  [[ -n "${KUBERNETES_CERT_HASH:-}" ]] || missing+=(KUBERNETES_CERT_HASH)
+  set -x
+  if (( ${#missing[@]} > 0 )); then
+    echo "[ERROR] Missing required variable(s): ${missing[*]}" >&2
+    usage
+    exit 1
+  fi
 fi
 
 endpoint_host="${KUBERNETES_CONTROL_PLANE_ENDPOINT%:*}"
-if ! getent hosts "$endpoint_host" >/dev/null; then
+if ! getent ahosts "$endpoint_host" >/dev/null; then
   echo "[ERROR] Endpoint host ${endpoint_host} does not resolve. Fix DNS or /etc/hosts first." >&2
   exit 1
 fi
@@ -44,9 +53,7 @@ fi
 prepare_node "$KUBERNETES_WORKER_HOSTNAME"
 dnf install -y nfs-utils
 
-if [[ -f "$KUBELET_MARKER" ]]; then
-  echo "[INFO] Found $KUBELET_MARKER, this node has already joined a cluster. Skipping kubeadm join."
-else
+if [[ "$already_joined" == false ]]; then
   set +x
   KUBERNETES_CERT_HASH="${KUBERNETES_CERT_HASH#sha256:}"
   kubeadm join "$KUBERNETES_CONTROL_PLANE_ENDPOINT" \

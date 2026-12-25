@@ -14,6 +14,14 @@ POD_CIDR="10.244.0.0/16"
 KUBEADM_MARKER="/etc/kubernetes/admin.conf"
 
 require_root
+
+# kubeadm init fails partway if the endpoint does not resolve, so check before changing anything
+endpoint_host="${KUBERNETES_CONTROL_PLANE_ENDPOINT%:*}"
+if ! getent ahosts "$endpoint_host" >/dev/null; then
+  echo "[ERROR] Endpoint host ${endpoint_host} does not resolve. Fix DNS or /etc/hosts first." >&2
+  exit 1
+fi
+
 prepare_node "$KUBERNETES_CONTROL_PLANE_HOSTNAME"
 
 if [[ -f "$KUBEADM_MARKER" ]]; then

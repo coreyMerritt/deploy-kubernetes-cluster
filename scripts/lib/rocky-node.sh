@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Shared functions for Rocky Linux Kubernetes nodes. Sourced by the rocky-*.sh entry points.
+set -xeuo pipefail
 
 KUBERNETES_MINOR_VERSION="${KUBERNETES_MINOR_VERSION:-v1.31}"
 
@@ -111,7 +112,8 @@ configure_kubectl_access() {
   user="${SUDO_USER:-$(id -un)}"
   home="$(getent passwd "$user" | cut -d: -f6)"
   group="$(id -gn "$user")"
-  mkdir -p "${home}/.kube" /root/.kube
+  install -d -o "$user" -g "$group" "${home}/.kube"
+  mkdir -p /root/.kube
   install -m 600 -o "$user" -g "$group" /etc/kubernetes/admin.conf "${home}/.kube/config"
   install -m 600 /etc/kubernetes/admin.conf /root/.kube/config
 }
