@@ -12,6 +12,11 @@ require_root() {
 }
 
 set_node_hostname() {
+  # Renaming a joined node breaks it, so once kubelet.conf exists (every joined node, control planes included) keep the current hostname
+  if [[ -f /etc/kubernetes/kubelet.conf ]]; then
+    echo "[INFO] This node already joined a cluster, keeping hostname $(uname -n)."
+    return 0
+  fi
   hostnamectl set-hostname "$1"
 }
 
